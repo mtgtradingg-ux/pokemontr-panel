@@ -198,6 +198,9 @@
     <h2 class="section-title">Cuánta gente entra en cada zona <span>· personas distintas en el periodo</span></h2>
     <section class="kpis" id="zones" style="margin-top:10px"></section>
 
+    <h2 class="section-title">Escáner <span>· cartas reconocidas: se apuntan desde la versión del 30 nov</span></h2>
+    <section class="kpis" id="scanKpis" style="margin-top:10px"></section>
+
     <h2 class="section-title">Asesor (Porigon) <span>· solo cuentas con sesión; la web sin cuenta, aparte</span></h2>
     <section class="kpis" id="advisorKpis" style="margin-top:10px"></section>
     <div class="grid" style="margin-top:0;margin-bottom:14px">
@@ -296,7 +299,7 @@
   <div class="grid">
     <section class="card">
       <h2>Embudo</h2>
-      <div class="sub">Alta → abrió la app → hizo algo de valor (añadir carta, post, trading demo o minijuego).</div>
+      <div class="sub">Alta → abrió la app → preguntó al asesor → volvió a preguntarle otro día → paga Pro o Max. % sobre el total de altas.</div>
       <div class="rows" id="funnel"></div>
     </section>
     <section class="card">
@@ -431,7 +434,7 @@
   const ZONES = ['asesor', 'portfolio', 'trading_demo', 'mercado', 'perfil', 'mensajes'];
   const ACTION_LABELS = { card_added: 'Cartas añadidas', game_finished: 'Minijuegos terminados', demo_trade: 'Operaciones trading demo', post_created: 'Posts' };
   const LOGIN_LABELS = { google: 'Google', apple: 'Apple', email: 'Email', desconocido: 'Desconocido' };
-  const FUNNEL_LABELS = { alta: 'Se registró', abrio_la_app: 'Abrió la app', accion_de_valor: 'Hizo algo de valor' };
+  const FUNNEL_LABELS = { alta: 'Se registró', abrio_la_app: 'Abrió la app', pregunto_al_asesor: 'Preguntó al asesor', volvio_al_asesor: 'Volvió al asesor otro día', paga: 'Paga Pro o Max' };
 
   // es_ES → "español (España)". Si el navegador no sabe nombrarlo, se deja el código.
   const localeNames = (() => { try { return new Intl.DisplayNames(['es'], { type: 'language' }); } catch (_) { return null; } })();
@@ -536,6 +539,7 @@
 
     renderKpis(d.kpis, d.kpis_anterior);
     renderZones(d.features || [], d.features_anterior);
+    renderScanner(d);
     renderAdvisor(d);
     renderTrend(d);
 
@@ -623,6 +627,15 @@
     const k = toObj(features), prev = prevFeatures ? toObj(prevFeatures) : null;
     for (const z of ZONES) { k[z] ??= 0; if (prev) prev[z] ??= 0; }
     kpiTiles($('zones'), ZONES.map((z) => [z, FEATURE_LABELS[z], fmt, `${fmt(visitas[z] || 0)} visitas`]), k, prev);
+  }
+
+  function renderScanner(d) {
+    kpiTiles($('scanKpis'), [
+      ['abren', 'Abren el escáner', fmt, 'personas'],
+      ['personas', 'Escanean cartas', fmt, 'personas con al menos una carta'],
+      ['cartas', 'Cartas escaneadas', fmt],
+      ['por_persona', 'Cartas por persona', (n) => (n == null ? '—' : String(n).replace('.', ','))],
+    ], d.escaner, d.escaner_anterior);
   }
 
   function renderAdvisor(d) {
