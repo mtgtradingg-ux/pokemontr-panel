@@ -222,6 +222,12 @@
         <div class="readout" id="plansReadout"></div>
       </section>
       <section class="card">
+        <h2>Compras y bajas</h2>
+        <div class="sub">Pro y Max en el periodo. Baja = el plan ha caducado sin renovarse.</div>
+        <div class="rows" id="planEvents"></div>
+        <div class="readout" id="planEventsReadout"></div>
+      </section>
+      <section class="card">
         <h2>Límite y web sin cuenta</h2>
         <div class="sub">Quién se queda sin asesor y cuánto se usa sin iniciar sesión.</div>
         <div class="rows" id="advisorLimits"></div>
@@ -638,6 +644,13 @@
     ], d.escaner, d.escaner_anterior);
   }
 
+  // Motivos de baja, como los manda RevenueCat (plan_events.reason).
+  const CHURN_LABELS = {
+    UNSUBSCRIBE: 'canceló', BILLING_ERROR: 'falló el cobro', CUSTOMER_SUPPORT: 'reembolso',
+    PRICE_INCREASE: 'no aceptó la subida de precio', SUBSCRIPTION_PAUSED: 'pausada',
+    DEVELOPER_INITIATED: 'la cortamos nosotros', UNKNOWN: 'desconocido', SIN_DATO: 'sin dato',
+  };
+
   function renderAdvisor(d) {
     const a = d.asesor || {}, ap = d.asesor_anterior;
     kpiTiles($('advisorKpis'), [
@@ -646,8 +659,18 @@
       ['conversaciones', 'Conversaciones nuevas', fmt],
       ['preguntas_por_persona', 'Preguntas por persona', (n) => (n == null ? '—' : String(n).replace('.', ','))],
       ['limite_personas', 'Llegan al límite', fmt, 'personas · se apunta desde el 24 nov'],
-      ['altas_pago', 'Compras Pro / Max', fmt],
+      ['altas_pago', 'Compras Pro / Max', fmt, `bajas: ${fmt(a.bajas || 0)}`],
     ], a, ap);
+
+    renderRows($('planEvents'), [
+      { label: 'Compras', value: a.altas_pago || 0 },
+      { label: 'Renovaciones', value: a.renovaciones || 0 },
+      { label: 'Cancelan', value: a.cancelan || 0, extra: 'aún con plan', title: 'Han quitado la renovación; conservan el plan hasta que caduque' },
+      { label: 'Bajas', value: a.bajas || 0, color: 'var(--down)' },
+    ]);
+    $('planEventsReadout').innerHTML = (a.bajas_motivos || []).length
+      ? `<b>Motivo de las bajas</b> · ${a.bajas_motivos.map((m) => `${escapeHtml(CHURN_LABELS[m.motivo] || m.motivo)}: ${fmt(m.veces)}`).join(' · ')}`
+      : 'Sin bajas en este periodo.';
 
     const tot = (a.primera_vez || 0) + (a.ya_venian || 0);
     $('advisorNewReturning').innerHTML = tot ? `
